@@ -47,11 +47,14 @@ MODELS = [
     ("adidas Adizero Evo SL ATR", r"evo sl atr", 140),
     ("adidas Adizero Evo SL", r"(?<!pro )evo sl\b", 130),
     ("adidas Adizero SL 2", r"(?<!evo )(?<!duramo )\bsl ?2\b", 110),
+    ("adidas Adizero Adios 9", r"\badios 9\b", 130),
     ("adidas Hyperboost Edge", r"hyperboost edge", None),
+    ("adidas Supernova Prima 2", r"supernova prima 2\b", 150),
     ("adidas Supernova Rise 2", r"supernova rise 2\b", 130),
     ("adidas Supernova Rise 3", r"supernova rise 3\b", 130),
     ("adidas Boston 13", r"boston 13\b", 160),
     # Nike
+    ("Nike Vomero Premium", r"vomero premium", 210),
     ("Nike Vomero Plus", r"vomero plus", 170),
     ("Nike Vomero 18", r"vomero 18\b", 140),
     ("Nike Pegasus Premium", r"pegasus premium", 190),
@@ -64,20 +67,59 @@ MODELS = [
     ("ASICS Metaspeed Sky Tokyo", r"metaspeed sky tokyo", 240),
     ("ASICS Metaspeed Edge Tokyo", r"metaspeed edge tokyo", 240),
     ("ASICS Metaspeed Ray", r"metaspeed ray", None),
+    ("ASICS Magic Speed 5", r"magic speed 5\b", 170),
     ("ASICS Novablast 6", r"novablast 6\b", 140),
     ("ASICS Megablast", r"megablast", None),
     ("ASICS Superblast 3", r"superblast 3\b", 200),
     ("ASICS Sonicblast 2", r"sonicblast 2\b", None),
     ("ASICS Blazeblast", r"blazeblast", None),
+    ("ASICS GlideRide Max 2", r"glideride max 2\b", 160),
     ("ASICS Gel-Nimbus 28", r"nimbus 28\b", 180),
     ("ASICS Gel-Cumulus 28", r"cumulus 28\b", 135),
     ("ASICS Gel-Kayano 33", r"kayano 33\b", 180),
+    # Saucony
+    ("Saucony Endorphin Speed 5", r"endorphin speed 5\b", 180),
+    ("Saucony Endorphin Azura", r"endorphin azura", 140),
+    ("Saucony Triumph 24", r"triumph 24\b", 170),
+    ("Saucony Triumph 23", r"triumph 23\b", 170),
+    ("Saucony Ride 19", r"\bride 19\b", 140),
+    # Hoka
+    ("Hoka Skyward X", r"skyward x\b", 185),
+    ("Hoka Mach X 3", r"mach x ?3\b", 170),
+    ("Hoka Mach 7", r"\bmach 7\b", 140),
+    ("Hoka Clifton 11", r"clifton 11\b", 140),
+    ("Hoka Clifton 10", r"clifton 10\b", 135),
+    ("Hoka Bondi 9", r"bondi 9\b", 160),
+    # New Balance
+    ("New Balance FuelCell SC Trainer v3", r"\b(sc|supercomp) trainer v?3\b", 210),
+    ("New Balance FuelCell Rebel v5", r"\brebel v?5\b", 140),
+    ("New Balance Fresh Foam X 1080 v15", r"\b1080 ?v?15\b", 170),
+    # Brooks
+    ("Brooks Glycerin Max 3", r"glycerin max 3\b", 180),
+    ("Brooks Glycerin Max 2", r"glycerin max 2\b", 180),
+    ("Brooks Glycerin Max", r"glycerin max\b", 180),
+    ("Brooks Glycerin 23", r"glycerin 23\b", 165),
+    ("Brooks Hyperion Max 4", r"hyperion max 4\b", 170),
+    ("Brooks Hyperion Max 3", r"hyperion max 3\b", 170),
+    ("Brooks Ghost Max 3", r"ghost max 3\b", 145),
+    ("Brooks Ghost 18", r"ghost 18\b", 140),
+    # Puma
+    ("Puma Deviate Nitro 4", r"deviate nitro 4\b", 155),
+    ("Puma MagMax Nitro 2", r"magmax nitro 2\b", 170),
+    ("Puma MagMax Nitro", r"magmax nitro\b", 170),
+    ("Puma Velocity Nitro 4", r"velocity nitro 4\b", 110),
+    # Mizuno
+    ("Mizuno Neo Vista 3", r"neo vista 3\b", 150),
+    ("Mizuno Neo Vista 2", r"neo vista 2\b", 150),
+    ("Mizuno Neo Zen 2", r"neo zen 2\b", 135),
+    ("Mizuno Neo Zen", r"neo zen\b", 135),
+    ("Mizuno Wave Rider 30", r"wave rider 30\b", 145),
 ]
 
 # Other super shoes (any version) and the whole On range are also watched.
 SUPER_SHOES = (r"alphafly|vaporfly|adios pro|metaspeed|endorphin (elite|pro)|deviate nitro elite|fast-?r nitro elite"
                r"|rocket ?x|cielo x|hyperion elite|wave rebellion pro|fuelcell (sc|supercomp) elite|cloudboom"
-               r"|prime x|takumi sen|sc elite|elite v\d")
+               r"|prime x|takumi sen|sc elite|sc pacer|supercomp pacer|s lab phantasm|elite v\d")
 ON_MODELS = r"\bcloud ?(boom|monster|surfer|flow|eclipse|runner|stratus|ultra|vista|go|tilt|spark|swift|zone|x \d)"
 EXCLUDE_TITLE =r"\btrail\b|spike|\b(md|ld)\b|\bxc\b|cross country|\bkid|junior|\bjnr\b|youth|\bgs\b|infant|toddler|child|sock|insole|sandal|slide"
 WOMENS = r"\bwomen|\bwomens\b|\bwmns\b|\bladies\b|\bw's\b|\bwomen's\b"
@@ -391,8 +433,10 @@ def scan_northernrunner(path="/shoes-c133"):
 
 
 VINTED_QUERIES = ["vaporfly", "alphafly", "adios pro", "metaspeed", "evo sl", "boston 13", "superblast",
-                  "novablast", "megablast", "sonicblast", "blazeblast", "pegasus", "vomero", "zoom fly",
-                  "supernova rise", "hyperboost", "nimbus", "cumulus", "kayano", "on cloud", "endorphin"]
+                  "novablast", "megablast", "sonicblast", "blazeblast", "magic speed", "pegasus", "vomero", "zoom fly",
+                  "supernova", "hyperboost", "nimbus", "cumulus", "kayano", "on cloud", "endorphin",
+                  "triumph", "mach x", "clifton", "skyward x", "rebel v5", "1080 v15", "sc trainer",
+                  "glycerin max", "hyperion max", "deviate nitro", "magmax", "neo vista", "neo zen"]
 VINTED_SIZE_IDS = {8.5: 785, 9.0: 786}   # Men > Shoes (catalog 1231), UK sizes
 
 

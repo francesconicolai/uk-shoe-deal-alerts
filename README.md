@@ -22,7 +22,8 @@ Sports Direct, Decathlon.
 
 ## What it watches
 
-- The models in `MODELS` (adidas, Nike, ASICS list), each with an approximate UK RRP.
+- The models in `MODELS` (adidas, Nike, ASICS, Saucony, Hoka, New Balance, Brooks, Puma, and Mizuno
+  daily trainers, super trainers, and racers), each with an approximate UK RRP.
 - Every On shoe.
 - Other super shoes by name (`SUPER_SHOES`: Alphafly, Vaporfly, Adios Pro, Metaspeed, Endorphin
   Elite/Pro, Deviate Nitro Elite, Rocket X, Cielo X, Hyperion Elite, Rebellion Pro, ...).
