@@ -29,11 +29,11 @@ import requests
 # ----------------------------------------------------------------------------
 
 SIZES_UK = {8.5, 9.0}
-# Women's EU 38 mapped to each brand's official UK size chart.
+# Women's EU 38 / 38.5 mapped to each brand's official UK size chart.
 WOMENS_SIZES_UK = {
-    "nike": {4.5},      # Nike women's EU 38 = UK 4.5
-    "adidas": {5.0},    # adidas women's EU 38 = UK 5
-    "on": {5.0},        # On women's EU 38 = UK 5
+    "nike": {4.5, 5.0},     # Nike women's EU 38 = UK 4.5, EU 38.5 = UK 5
+    "adidas": {5.0, 5.5},   # adidas women's EU 38 = UK 5, EU 38 2/3 = UK 5.5
+    "on": {5.0, 5.5},       # On women's EU 38 = UK 5, EU 38.5 = UK 5.5
 }
 MIN_DISCOUNT = 0.40          # shops: alert when price <= 60% of the reference price
 MARKETPLACE_MIN_DISCOUNT = 0.40   # Vinted/eBay: same threshold, and only for new shoes
@@ -673,7 +673,7 @@ def title_size_conflict(title, size):
     return bool(re.search(r"\b(us|eu|eur)\s*\d|\d(\.5)?\s*(us|eu|eur)\b", t))
 
 
-TIER_NAMES = ("Adidas", "Super shoes", "Other models", "Women's EU 38 (Nike / adidas / On)")
+TIER_NAMES = ("Adidas", "Super shoes", "Other models", "Women's EU 38-38.5 (Nike / adidas / On)")
 
 
 def offer_tier(o):
@@ -741,7 +741,7 @@ def email_body(alerts):
             f"<td>UK {', '.join(f'{s:g}' for s in sorted(o['sizes']))}</td>"
             f"<td><a href=\"{html.escape(o['url'])}\">{html.escape(o['title'])}</a>"
             f"<br><small>{html.escape(o['model'])} | {html.escape(o['source'])} | {o['condition']} {o['listing']}</small></td></tr>")
-    return (f"<p>{len(groups)} new running-shoe offer(s) in watched sizes (men's UK 8.5/9; women's EU 38 = Nike UK 4.5, adidas/On UK 5), at least {MIN_DISCOUNT:.0%} below the reference price.</p>"
+    return (f"<p>{len(groups)} new running-shoe offer(s) in watched sizes (men's UK 8.5/9; women's EU 38-38.5 = Nike UK 4.5/5, adidas/On UK 5/5.5), at least {MIN_DISCOUNT:.0%} below the reference price.</p>"
             f"<table border=1 cellpadding=5 cellspacing=0 style='border-collapse:collapse;font-family:sans-serif;font-size:14px'>"
             f"<tr><th>Off</th><th>Price</th><th>Size</th><th>Item</th></tr>{''.join(rows)}</table>"
             f"<p><small>Reference price = the higher of the model's RRP and the shop's was-price. "
