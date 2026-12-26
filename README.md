@@ -22,12 +22,13 @@ Sports Direct, Decathlon.
 
 ## What it watches
 
-- The models in `MODELS` (adidas, Nike, ASICS, Saucony, Hoka, New Balance, Brooks, Puma, and Mizuno
-  daily trainers, super trainers, and racers), each with an approximate UK RRP.
-- Every On shoe.
-- Other super shoes by name (`SUPER_SHOES`: Alphafly, Vaporfly, Adios Pro, Metaspeed, Endorphin
-  Elite/Pro, Deviate Nitro Elite, Rocket X, Cielo X, Hyperion Elite, Rebellion Pro, ...).
-- Women's-labelled, kids', trail and spike products are skipped (`EXCLUDE_WOMENS`, `EXCLUDE_TITLE`).
+Email digests are grouped and ordered in three priority tiers:
+
+1. **Adidas** road running models in `MODELS` (Adizero race/tempo/daily, Hyperboost, Supernova, Ultraboost).
+2. **All super shoes** across brands (`SUPER_SHOES` plus RRP-configured Alphafly, Vaporfly, and Metaspeed models).
+3. **Other models** in `MODELS` (Nike, ASICS, and standout super-trainers/flagships from Saucony, Hoka, New Balance, Brooks, Puma, and Mizuno) plus every On shoe.
+
+Women's-labelled, kids', trail and spike products are skipped (`EXCLUDE_WOMENS`, `EXCLUDE_TITLE`).
 
 ## How the size check works
 

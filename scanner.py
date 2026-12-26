@@ -41,18 +41,36 @@ BACK_IN_STOCK_HOURS = 48     # re-alert if an item was unavailable this long
 # discount is the highest of the RRP below, the shop's own "was" price, and the
 # highest full price seen for the model at any scanned shop.
 MODELS = [
-    # adidas
+    # 1. adidas (primary focus: Adizero race/tempo/daily, Hyperboost, Supernova, Ultraboost)
+    ("adidas Adizero Adios Pro Evo 3", r"adios pro evo 3", 450),
     ("adidas Adizero Adios Pro Evo 2", r"adios pro evo 2", 450),
+    ("adidas Adizero Adios Pro 5", r"adios pro 5\b", 220),
     ("adidas Adizero Adios Pro 4", r"adios pro 4\b", 220),
+    ("adidas Adizero Prime X 3 Strung", r"prime x ?3\b", 250),
+    ("adidas Adizero Prime X 2 Strung", r"prime x ?2\b", 250),
+    ("adidas Adizero Takumi Sen 11", r"takumi sen 11\b", 180),
+    ("adidas Adizero Takumi Sen 10", r"takumi sen 10\b", 180),
+    ("adidas Adizero Evo SL 2", r"(?<!pro )evo sl 2\b", 130),
     ("adidas Adizero Evo SL ATR", r"evo sl atr", 140),
     ("adidas Adizero Evo SL", r"(?<!pro )evo sl\b", 130),
-    ("adidas Adizero SL 2", r"(?<!evo )(?<!duramo )\bsl ?2\b", 110),
+    ("adidas Adizero Boston 13", r"boston 13\b", 160),
     ("adidas Adizero Adios 9", r"\badios 9\b", 130),
-    ("adidas Hyperboost Edge", r"hyperboost edge", None),
+    ("adidas Adizero SL 2", r"(?<!evo )(?<!duramo )\bsl ?2\b", 110),
+    ("adidas Hyperboost Pro", r"hyperboost pro", None),
+    ("adidas Hyperboost Edge", r"hyperboost edge", 170),
     ("adidas Supernova Prima 2", r"supernova prima 2\b", 150),
-    ("adidas Supernova Rise 2", r"supernova rise 2\b", 130),
     ("adidas Supernova Rise 3", r"supernova rise 3\b", 130),
-    ("adidas Boston 13", r"boston 13\b", 160),
+    ("adidas Supernova Rise 2", r"supernova rise 2\b", 130),
+    ("adidas Supernova Solution 2", r"supernova solution 2\b", 130),
+    ("adidas Ultraboost 5X", r"ultraboost 5x\b", 170),
+    ("adidas Ultraboost 5", r"ultraboost 5\b", 170),
+    # 2. Super shoes with configured UK RRPs (all other super shoes are caught by SUPER_SHOES below)
+    ("Nike Alphafly 3", r"alphafly (next% )?3\b", 285),
+    ("Nike Vaporfly 4", r"vaporfly (next% )?4\b", 240),
+    ("ASICS Metaspeed Sky Tokyo", r"metaspeed sky tokyo", 240),
+    ("ASICS Metaspeed Edge Tokyo", r"metaspeed edge tokyo", 240),
+    ("ASICS Metaspeed Ray", r"metaspeed ray", None),
+    # 3. Other watched models (Nike, ASICS, and standout super-trainers / flagships)
     # Nike
     ("Nike Vomero Premium", r"vomero premium", 210),
     ("Nike Vomero Plus", r"vomero plus", 170),
@@ -61,12 +79,7 @@ MODELS = [
     ("Nike Pegasus Plus", r"pegasus plus", 155),
     ("Nike Pegasus 42", r"pegasus 42\b", 130),
     ("Nike Zoom Fly 6", r"zoom ?fly 6\b", 155),
-    ("Nike Alphafly 3", r"alphafly (next% )?3\b", 285),
-    ("Nike Vaporfly 4", r"vaporfly (next% )?4\b", 240),
     # ASICS
-    ("ASICS Metaspeed Sky Tokyo", r"metaspeed sky tokyo", 240),
-    ("ASICS Metaspeed Edge Tokyo", r"metaspeed edge tokyo", 240),
-    ("ASICS Metaspeed Ray", r"metaspeed ray", None),
     ("ASICS Magic Speed 5", r"magic speed 5\b", 170),
     ("ASICS Novablast 6", r"novablast 6\b", 140),
     ("ASICS Megablast", r"megablast", None),
@@ -79,17 +92,11 @@ MODELS = [
     ("ASICS Gel-Kayano 33", r"kayano 33\b", 180),
     # Saucony
     ("Saucony Endorphin Speed 5", r"endorphin speed 5\b", 180),
-    ("Saucony Endorphin Azura", r"endorphin azura", 140),
     ("Saucony Triumph 24", r"triumph 24\b", 170),
-    ("Saucony Triumph 23", r"triumph 23\b", 170),
-    ("Saucony Ride 19", r"\bride 19\b", 140),
     # Hoka
     ("Hoka Skyward X", r"skyward x\b", 185),
     ("Hoka Mach X 3", r"mach x ?3\b", 170),
-    ("Hoka Mach 7", r"\bmach 7\b", 140),
     ("Hoka Clifton 11", r"clifton 11\b", 140),
-    ("Hoka Clifton 10", r"clifton 10\b", 135),
-    ("Hoka Bondi 9", r"bondi 9\b", 160),
     # New Balance
     ("New Balance FuelCell SC Trainer v3", r"\b(sc|supercomp) trainer v?3\b", 210),
     ("New Balance FuelCell Rebel v5", r"\brebel v?5\b", 140),
@@ -98,28 +105,24 @@ MODELS = [
     ("Brooks Glycerin Max 3", r"glycerin max 3\b", 180),
     ("Brooks Glycerin Max 2", r"glycerin max 2\b", 180),
     ("Brooks Glycerin Max", r"glycerin max\b", 180),
-    ("Brooks Glycerin 23", r"glycerin 23\b", 165),
     ("Brooks Hyperion Max 4", r"hyperion max 4\b", 170),
     ("Brooks Hyperion Max 3", r"hyperion max 3\b", 170),
-    ("Brooks Ghost Max 3", r"ghost max 3\b", 145),
-    ("Brooks Ghost 18", r"ghost 18\b", 140),
     # Puma
     ("Puma Deviate Nitro 4", r"deviate nitro 4\b", 155),
     ("Puma MagMax Nitro 2", r"magmax nitro 2\b", 170),
     ("Puma MagMax Nitro", r"magmax nitro\b", 170),
-    ("Puma Velocity Nitro 4", r"velocity nitro 4\b", 110),
     # Mizuno
     ("Mizuno Neo Vista 3", r"neo vista 3\b", 150),
     ("Mizuno Neo Vista 2", r"neo vista 2\b", 150),
     ("Mizuno Neo Zen 2", r"neo zen 2\b", 135),
     ("Mizuno Neo Zen", r"neo zen\b", 135),
-    ("Mizuno Wave Rider 30", r"wave rider 30\b", 145),
 ]
 
 # Other super shoes (any version) and the whole On range are also watched.
 SUPER_SHOES = (r"alphafly|vaporfly|adios pro|metaspeed|endorphin (elite|pro)|deviate nitro elite|fast-?r nitro elite"
                r"|rocket ?x|cielo x|hyperion elite|wave rebellion pro|fuelcell (sc|supercomp) elite|cloudboom"
-               r"|prime x|takumi sen|sc elite|sc pacer|supercomp pacer|s lab phantasm|elite v\d")
+               r"|prime x|takumi sen|sc elite|sc pacer|supercomp pacer|s lab phantasm|vanish carbon|velociti elite"
+               r"|elite v\d")
 ON_MODELS = r"\bcloud ?(boom|monster|surfer|flow|eclipse|runner|stratus|ultra|vista|go|tilt|spark|swift|zone|x \d)"
 EXCLUDE_TITLE =r"\btrail\b|spike|\b(md|ld)\b|\bxc\b|cross country|\bkid|junior|\bjnr\b|youth|\bgs\b|infant|toddler|child|sock|insole|sandal|slide"
 WOMENS = r"\bwomen|\bwomens\b|\bwmns\b|\bladies\b|\bw's\b|\bwomen's\b"
@@ -432,11 +435,16 @@ def scan_northernrunner(path="/shoes-c133"):
     return offers
 
 
-VINTED_QUERIES = ["vaporfly", "alphafly", "adios pro", "metaspeed", "evo sl", "boston 13", "superblast",
-                  "novablast", "megablast", "sonicblast", "blazeblast", "magic speed", "pegasus", "vomero", "zoom fly",
-                  "supernova", "hyperboost", "nimbus", "cumulus", "kayano", "on cloud", "endorphin",
-                  "triumph", "mach x", "clifton", "skyward x", "rebel v5", "1080 v15", "sc trainer",
-                  "glycerin max", "hyperion max", "deviate nitro", "magmax", "neo vista", "neo zen"]
+VINTED_QUERIES = [
+    # adidas
+    "adios pro", "prime x", "takumi sen", "evo sl", "boston 13", "adios 9", "supernova", "hyperboost", "ultraboost 5",
+    # super shoes
+    "vaporfly", "alphafly", "metaspeed", "endorphin", "deviate nitro", "cielo x", "rocket x", "sc elite", "cloudboom",
+    # other models
+    "superblast", "novablast", "megablast", "sonicblast", "blazeblast", "magic speed", "pegasus", "vomero",
+    "zoom fly", "nimbus", "cumulus", "kayano", "on cloud", "mach x", "skyward x", "rebel v5", "1080 v15",
+    "sc trainer", "glycerin max", "hyperion max", "magmax", "neo vista",
+]
 VINTED_SIZE_IDS = {8.5: 785, 9.0: 786}   # Men > Shoes (catalog 1231), UK sizes
 
 
@@ -581,6 +589,19 @@ def title_size_conflict(title, size):
     return bool(re.search(r"\b(us|eu|eur)\s*\d|\d(\.5)?\s*(us|eu|eur)\b", t))
 
 
+TIER_NAMES = ("Adidas", "Super shoes", "Other models")
+
+
+def offer_tier(o):
+    """Priority order for digests: 0 = Adidas, 1 = Super shoes, 2 = Other models."""
+    m = o["model"]
+    if m.lower().startswith("adidas "):
+        return 0
+    if m.startswith("Super shoe:") or re.search(SUPER_SHOES, normalise(m)):
+        return 1
+    return 2
+
+
 def select_offers(offers, state):
     hits = []
     for o in offers:
@@ -597,7 +618,7 @@ def select_offers(offers, state):
         elif (o["discount"] >= MARKETPLACE_MIN_DISCOUNT and re.match(MARKETPLACE_NEW_CONDITION, o["condition"])
               and not title_size_conflict(o["title"], o["size_uk"])):
             hits.append(o)
-    return sorted(hits, key=lambda o: -o["discount"])
+    return sorted(hits, key=lambda o: (offer_tier(o), -o["discount"]))
 
 
 def new_alerts(hits, state, now):
@@ -617,20 +638,26 @@ def group_alerts(alerts):
     for o in alerts:
         g = groups.setdefault((o["source"], o["title"], o["price"]), dict(o, sizes=[]))
         g["sizes"].append(o["size_uk"])
-    return sorted(groups.values(), key=lambda g: -g["discount"])
+    return sorted(groups.values(), key=lambda g: (offer_tier(g), -g["discount"]))
 
 
 def email_body(alerts):
     groups = group_alerts(alerts)
-    rows = "".join(
-        f"<tr><td>{o['discount']:.0%}</td><td><b>£{o['price']:.2f}</b><br><s>£{o['ref']:.0f}</s></td>"
-        f"<td>UK {', '.join(f'{s:g}' for s in sorted(o['sizes']))}</td>"
-        f"<td><a href=\"{html.escape(o['url'])}\">{html.escape(o['title'])}</a>"
-        f"<br><small>{html.escape(o['model'])} | {html.escape(o['source'])} | {o['condition']} {o['listing']}</small></td></tr>"
-        for o in groups)
+    rows = []
+    current_tier = None
+    for o in groups:
+        t = offer_tier(o)
+        if t != current_tier:
+            current_tier = t
+            rows.append(f"<tr style='background:#f2f2f2'><th colspan=4 align=left>{TIER_NAMES[t]}</th></tr>")
+        rows.append(
+            f"<tr><td>{o['discount']:.0%}</td><td><b>£{o['price']:.2f}</b><br><s>£{o['ref']:.0f}</s></td>"
+            f"<td>UK {', '.join(f'{s:g}' for s in sorted(o['sizes']))}</td>"
+            f"<td><a href=\"{html.escape(o['url'])}\">{html.escape(o['title'])}</a>"
+            f"<br><small>{html.escape(o['model'])} | {html.escape(o['source'])} | {o['condition']} {o['listing']}</small></td></tr>")
     return (f"<p>{len(groups)} new running-shoe offer(s) in UK 8.5/9, at least {MIN_DISCOUNT:.0%} below the reference price.</p>"
             f"<table border=1 cellpadding=5 cellspacing=0 style='border-collapse:collapse;font-family:sans-serif;font-size:14px'>"
-            f"<tr><th>Off</th><th>Price</th><th>Size</th><th>Item</th></tr>{rows}</table>"
+            f"<tr><th>Off</th><th>Price</th><th>Size</th><th>Item</th></tr>{''.join(rows)}</table>"
             f"<p><small>Reference price = the higher of the model's RRP and the shop's was-price. "
             f"Size and stock were read from the shop's per-size stock data at scan time. "
             f"Vinted/eBay rows are private sellers listing new shoes: the size is what the seller entered, "
