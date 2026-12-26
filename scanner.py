@@ -29,10 +29,16 @@ import requests
 # ----------------------------------------------------------------------------
 
 SIZES_UK = {8.5, 9.0}
+# Women's EU 38 mapped to each brand's official UK size chart.
+WOMENS_SIZES_UK = {
+    "nike": {4.5},      # Nike women's EU 38 = UK 4.5
+    "adidas": {5.0},    # adidas women's EU 38 = UK 5
+    "on": {5.0},        # On women's EU 38 = UK 5
+}
 MIN_DISCOUNT = 0.40          # shops: alert when price <= 60% of the reference price
 MARKETPLACE_MIN_DISCOUNT = 0.40   # Vinted/eBay: same threshold, and only for new shoes
 MARKETPLACE_NEW_CONDITION = r"^(brand )?new(?!.*defect)"   # Vinted "new with/without tags", eBay "new ..."
-EXCLUDE_WOMENS = True        # skip products labelled women's (unisex is kept)
+EXCLUDE_WOMENS = False       # women's shoes are matched only against WOMENS_MODELS (Nike, adidas, On)
 REALERT_DROP = 0.03          # re-alert an item when its price falls by 3% more
 BACK_IN_STOCK_HOURS = 48     # re-alert if an item was unavailable this long
 
@@ -124,13 +130,40 @@ SUPER_SHOES = (r"alphafly|vaporfly|adios pro|metaspeed|endorphin (elite|pro)|dev
                r"|prime x|takumi sen|sc elite|sc pacer|supercomp pacer|s lab phantasm|vanish carbon|velociti elite"
                r"|elite v\d")
 ON_MODELS = r"\bcloud ?(boom|monster|surfer|flow|eclipse|runner|stratus|ultra|vista|go|tilt|spark|swift|zone|x \d)"
+ON_DAILY_MODELS = r"\bcloud ?(monster|surfer|flow|eclipse|runner|stratus|ultra|vista|go|tilt|spark|swift|zone)"
+
+# Women's EU 38 road daily trainers (Nike, adidas, On) suited for restarting running.
+WOMENS_MODELS = [
+    # Nike (Pegasus & Vomero cushioned daily trainers, plus Structure support)
+    ("Women's Nike Pegasus Premium", r"pegasus premium", 190),
+    ("Women's Nike Pegasus Plus", r"pegasus plus", 155),
+    ("Women's Nike Pegasus 42", r"pegasus 42\b", 130),
+    ("Women's Nike Pegasus 41", r"pegasus 41\b", 130),
+    ("Women's Nike Vomero Premium", r"vomero premium", 210),
+    ("Women's Nike Vomero Plus", r"vomero plus", 170),
+    ("Women's Nike Vomero 18", r"vomero 18\b", 140),
+    ("Women's Nike Structure 26", r"structure 26\b", 130),
+    # adidas (Supernova daily/max-cushion, Adizero non-plated daily, Ultraboost, Hyperboost)
+    ("Women's adidas Supernova Prima 2", r"supernova prima 2\b", 150),
+    ("Women's adidas Supernova Rise 3", r"supernova rise 3\b", 130),
+    ("Women's adidas Supernova Rise 2", r"supernova rise 2\b", 130),
+    ("Women's adidas Supernova Solution 2", r"supernova solution 2\b", 130),
+    ("Women's adidas Adizero Evo SL 2", r"(?<!pro )evo sl 2\b", 130),
+    ("Women's adidas Adizero Evo SL", r"(?<!pro )evo sl\b", 130),
+    ("Women's adidas Adizero SL 2", r"(?<!evo )(?<!duramo )\bsl ?2\b", 110),
+    ("Women's adidas Hyperboost Edge", r"hyperboost edge", 170),
+    ("Women's adidas Ultraboost 5X", r"ultraboost 5x\b", 170),
+    ("Women's adidas Ultraboost 5", r"ultraboost 5\b", 170),
+]
 EXCLUDE_TITLE =r"\btrail\b|spike|\b(md|ld)\b|\bxc\b|cross country|\bkid|junior|\bjnr\b|youth|\bgs\b|infant|toddler|child|sock|insole|sandal|slide"
 WOMENS = r"\bwomen|\bwomens\b|\bwmns\b|\bladies\b|\bw's\b|\bwomen's\b"
 
 # Shopify shops: domain -> collections to crawl (None = full catalogue).
 SHOPIFY_SHOPS = {
-    "www.startfitness.co.uk": ["mens-road-running-footwear", "carbon-plated-running-shoes"],
-    "www.prodirectsport.com": ["running-mens-road-shoes-sale", "running-mens-carbon-shoes", "running-on-shoes"],
+    "www.startfitness.co.uk": ["mens-road-running-footwear", "carbon-plated-running-shoes",
+                               "womens-road-running-footwear"],
+    "www.prodirectsport.com": ["running-mens-road-shoes-sale", "running-mens-carbon-shoes", "running-on-shoes",
+                               "running-womens-road-shoes-sale"],
     "run4it.com": None,
     "achillesheel.co.uk": None,
     "upandrunning.co.uk": None,
@@ -158,13 +191,28 @@ def normalise(title):
     return re.sub(r"\s+", " ", t)
 
 
-def classify(title, vendor=""):
+def classify_womens(t, title, vendor=""):
+    """Match women's daily road trainers from Nike, adidas, and On."""
+    for name, rx, rrp in WOMENS_MODELS:
+        if re.search(rx, t):
+            return name, rrp
+    v = (vendor or "").strip().lower()
+    is_on = v in ("on", "on running", "on-running") or t.startswith("on ") or re.search(ON_DAILY_MODELS, t)
+    if is_on and not re.search(r"cloud ?boom", t):
+        return "Women's On (" + re.sub(r"^on\s+", "", title.strip(), flags=re.I)[:40] + ")", None
+    return None
+
+
+def classify(title, vendor="", force_womens=False):
     """Return (model name, RRP) for a watched product, or None."""
     t = normalise(title)
     if re.search(EXCLUDE_TITLE, t):
         return None
-    if EXCLUDE_WOMENS and re.search(WOMENS, t):
-        return None
+    is_womens = force_womens or bool(re.search(WOMENS, t))
+    if is_womens:
+        if EXCLUDE_WOMENS:
+            return None
+        return classify_womens(t, title, vendor)
     for name, rx, rrp in MODELS:
         if re.search(rx, t):
             return name, rrp
@@ -175,6 +223,21 @@ def classify(title, vendor=""):
     if m:
         return "Super shoe: " + title.strip()[:60], None
     return None
+
+
+def allowed_sizes(o):
+    """Return the set of target UK sizes for an offer (men's UK 8.5/9 or women's EU 38 by brand)."""
+    m = o["model"]
+    if m.startswith("Women's "):
+        ml = m.lower()
+        if "nike " in ml:
+            return WOMENS_SIZES_UK["nike"]
+        if "adidas " in ml:
+            return WOMENS_SIZES_UK["adidas"]
+        if "on (" in ml:
+            return WOMENS_SIZES_UK["on"]
+        return set()
+    return SIZES_UK
 
 
 NUM = r"(\d{1,2})(?:\.(0|5)|\s*(1/2))?"
@@ -223,6 +286,7 @@ def shopify_products(domain, collections):
     paths = [f"/collections/{c}/products.json" for c in collections] if collections else ["/products.json"]
     seen = set()
     for path in paths:
+        is_womens = "womens" in path.lower()
         for page in range(1, 120):
             r = get(f"https://{domain}{path}", {"limit": 250, "page": page})
             if r is None or r.status_code != 200:
@@ -234,16 +298,16 @@ def shopify_products(domain, collections):
             for p in prods:
                 if p["id"] not in seen:
                     seen.add(p["id"])
-                    yield p
+                    yield p, is_womens
             time.sleep(0.7)
 
 
 def scan_shopify(domain, collections):
     offers = []
     n = 0
-    for p in shopify_products(domain, collections):
+    for p, is_womens in shopify_products(domain, collections):
         n += 1
-        cls = classify(p["title"], p.get("vendor"))
+        cls = classify(p["title"], p.get("vendor"), force_womens=is_womens)
         if not cls:
             continue
         model, rrp = cls
@@ -276,86 +340,99 @@ def uk_label(label):
     return parse_uk_size(re.sub(r"\(.*?\)", "", str(label or "")).replace("UK", "").strip())
 
 
-def scan_nike(path="/gb/w/mens-running-shoes-37v7jznik1zy7ok"):
+def scan_nike(paths=(("/gb/w/mens-running-shoes-37v7jznik1zy7ok", False),
+                     ("/gb/w/womens-running-shoes-37v7jz5e1x6zy7ok", True))):
     """Nike UK: product wall for the listing, then the product feed for per-size stock.
     Uses the GB 'localizedSize' (UK size); 'nikeSize' is the US size and is never used."""
     ch = "d9a5bc42-4b9c-4976-858a-f159cf99c647"
     h = dict(UA, **{"nike-api-caller-id": "com.nike.commerce.nikedotcom.web", "Accept": "application/json"})
     wall = f"https://api.nike.com/discover/product_wall/v1/marketplace/GB/language/en-GB/consumerChannelId/{ch}"
-    prods, anchor = {}, 0
-    while anchor < 2000:
-        j = requests.get(wall, headers=h, timeout=30,
-                         params={"path": path, "queryType": "PRODUCTS", "anchor": anchor, "count": 100}).json()
-        for g in j.get("productGroupings") or []:
-            for p in g.get("products") or []:
-                prods[p["productCode"]] = p
-        if not (j.get("pages") or {}).get("next"):
-            break
-        anchor += 100
-        time.sleep(0.5)
-    watched = {c: p for c, p in prods.items() if classify("Nike " + ((p.get("copy") or {}).get("title") or ""), "Nike")}
-    offers, codes = [], list(watched)
-    for i in range(0, len(codes), 20):
-        url = ("https://api.nike.com/product_feed/threads/v2?filter=marketplace(GB)&filter=language(en-GB)"
-               f"&filter=channelId({ch})&filter=productInfo.merchProduct.styleColor({','.join(codes[i:i + 20])})")
-        for obj in requests.get(url, headers=h, timeout=30).json().get("objects", []):
-            for pi in obj.get("productInfo", []):
-                sc = pi["merchProduct"]["styleColor"]
-                p = watched.get(sc, {})
-                title = "Nike " + ((p.get("copy") or {}).get("title") or sc)
-                cls = classify(title, "Nike")
-                if not cls:
-                    continue
-                avail = {a["skuId"]: a.get("available", False) for a in pi.get("availableSkus", [])}
-                mp = pi.get("merchPrice", {})
-                for sku in pi.get("skus", []):
-                    gb = next((c for c in sku.get("countrySpecifications", []) if c.get("country") == "GB"), None)
-                    if not gb or gb.get("localizedSizePrefix", "UK") != "UK":
+    offers, total_prods = [], 0
+    for path, is_womens in paths:
+        prods, anchor = {}, 0
+        while anchor < 2000:
+            j = requests.get(wall, headers=h, timeout=30,
+                             params={"path": path, "queryType": "PRODUCTS", "anchor": anchor, "count": 100}).json()
+            for g in j.get("productGroupings") or []:
+                for p in g.get("products") or []:
+                    prods[p["productCode"]] = p
+            if not (j.get("pages") or {}).get("next"):
+                break
+            anchor += 100
+            time.sleep(0.5)
+        total_prods += len(prods)
+        watched = {c: p for c, p in prods.items()
+                   if classify("Nike " + ((p.get("copy") or {}).get("title") or ""), "Nike", force_womens=is_womens)}
+        codes = list(watched)
+        for i in range(0, len(codes), 20):
+            url = ("https://api.nike.com/product_feed/threads/v2?filter=marketplace(GB)&filter=language(en-GB)"
+                   f"&filter=channelId({ch})&filter=productInfo.merchProduct.styleColor({','.join(codes[i:i + 20])})")
+            for obj in requests.get(url, headers=h, timeout=30).json().get("objects", []):
+                for pi in obj.get("productInfo", []):
+                    sc = pi["merchProduct"]["styleColor"]
+                    p = watched.get(sc, {})
+                    title = "Nike " + ((p.get("copy") or {}).get("title") or sc)
+                    if is_womens and not re.search(WOMENS, title, re.I):
+                        title = "Women's " + title
+                    cls = classify(title, "Nike", force_womens=is_womens)
+                    if not cls:
                         continue
-                    offers.append(make_offer("Nike UK", cls, f"{title} ({sc})", (p.get("pdpUrl") or {}).get("url", ""),
-                                             f"nike|{sku['id']}", uk_label(gb.get("localizedSize")),
-                                             avail.get(sku["id"], False), mp.get("currentPrice"), mp.get("fullPrice")))
-        time.sleep(0.5)
-    print(f"Nike UK: {len(prods)} products, {len(offers)} watched variants", file=sys.stderr)
+                    avail = {a["skuId"]: a.get("available", False) for a in pi.get("availableSkus", [])}
+                    mp = pi.get("merchPrice", {})
+                    for sku in pi.get("skus", []):
+                        gb = next((c for c in sku.get("countrySpecifications", []) if c.get("country") == "GB"), None)
+                        if not gb or gb.get("localizedSizePrefix", "UK") != "UK":
+                            continue
+                        offers.append(make_offer("Nike UK", cls, f"{title} ({sc})", (p.get("pdpUrl") or {}).get("url", ""),
+                                                 f"nike|{sku['id']}", uk_label(gb.get("localizedSize")),
+                                                 avail.get(sku["id"], False), mp.get("currentPrice"), mp.get("fullPrice")))
+            time.sleep(0.5)
+    print(f"Nike UK: {total_prods} products, {len(offers)} watched variants", file=sys.stderr)
     return offers
 
 
-def scan_sportsshoes(path="/products/mens/running/shoes"):
+def scan_sportsshoes(paths=(("/products/mens/running/shoes", False),
+                            ("/products/womens/running/shoes", True))):
     """SportsShoes.com: listing pages (__NEXT_DATA__), then the inventory service.
     Variant SKUs look like ADI19486_8-5_1328513, where the middle token is the UK size."""
     s = requests.Session()
     s.headers.update(UA)
-    prods, page = {}, 1
-    while page < 80:
-        r = s.get("https://www.sportsshoes.com" + path, params={"page": page}, timeout=30)
-        m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', r.text, re.S)
-        if not m:
-            break
-        ps = json.loads(m.group(1))["props"]["pageProps"]["productsData"]["products"]
-        if not ps:
-            break
-        for p in ps:
-            if classify(f"{p.get('brand', '')} {p['title']}", p.get("brand")):
-                prods[p["sku"]] = p
-        page += 1
-        time.sleep(1)
-    offers, skus = [], list(prods)
-    for i in range(0, len(skus), 40):
-        inv = s.get("https://inv.sportsshoes.com/query", params={"sku:in": ",".join(skus[i:i + 40])}, timeout=30).json()
-        for rec in inv:
-            p = prods.get(rec.get("sku"))
-            if not p:
-                continue
-            title = f"{p.get('brand', '')} {p['title']}"
-            cls = classify(title, p.get("brand"))
-            for v in rec.get("variants", []):
-                parts = v["sku"].split("_")
-                size = uk_label(parts[1].replace("-", ".")) if len(parts) >= 3 else None
-                offers.append(make_offer("SportsShoes", cls, title, "https://www.sportsshoes.com" + p["url"],
-                                         f"sportsshoes|{v['sku']}", size, (v.get("inventory_level") or 0) > 0,
-                                         p["price"], p.get("rrp")))
-        time.sleep(0.5)
-    print(f"SportsShoes: {page - 1} pages, {len(offers)} watched variants", file=sys.stderr)
+    offers, total_pages = [], 0
+    for path, is_womens in paths:
+        prods, page = {}, 1
+        while page < 80:
+            r = s.get("https://www.sportsshoes.com" + path, params={"page": page}, timeout=30)
+            m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', r.text, re.S)
+            if not m:
+                break
+            ps = json.loads(m.group(1))["props"]["pageProps"]["productsData"]["products"]
+            if not ps:
+                break
+            for p in ps:
+                if classify(f"{p.get('brand', '')} {p['title']}", p.get("brand"), force_womens=is_womens):
+                    prods[p["sku"]] = p
+            page += 1
+            time.sleep(1)
+        total_pages += page - 1
+        skus = list(prods)
+        for i in range(0, len(skus), 40):
+            inv = s.get("https://inv.sportsshoes.com/query", params={"sku:in": ",".join(skus[i:i + 40])}, timeout=30).json()
+            for rec in inv:
+                p = prods.get(rec.get("sku"))
+                if not p:
+                    continue
+                title = f"{p.get('brand', '')} {p['title']}"
+                cls = classify(title, p.get("brand"), force_womens=is_womens)
+                if not cls:
+                    continue
+                for v in rec.get("variants", []):
+                    parts = v["sku"].split("_")
+                    size = uk_label(parts[1].replace("-", ".")) if len(parts) >= 3 else None
+                    offers.append(make_offer("SportsShoes", cls, title, "https://www.sportsshoes.com" + p["url"],
+                                             f"sportsshoes|{v['sku']}", size, (v.get("inventory_level") or 0) > 0,
+                                             p["price"], p.get("rrp")))
+            time.sleep(0.5)
+    print(f"SportsShoes: {total_pages} pages, {len(offers)} watched variants", file=sys.stderr)
     return offers
 
 
@@ -363,32 +440,39 @@ def scan_runnersneed():
     """Runners Need: site search JSON. Only in-stock sizes are listed, as 'UK 8.5'."""
     s = requests.Session()
     s.headers.update(dict(UA, Accept="application/json"))
-    base = {"mainWebShop": "runnersneed", "fictiveWebShop": "212", "anaLang": "en", "locale": "en",
-            "market": "uk", "platform": "public_site", "query": "mens running shoes", "size": 48,
-            "filter": ["uk_fh_gender:(mens;unisex)", "uk_rn_product_type:(shoes)"]}
-    offers, page = [], 0
-    while page < 30:
-        j = s.get("https://www.runnersneed.com/api/aem/search", params=dict(base, page=page), timeout=30).json()
-        for it in j.get("items", []):
-            for col in it.get("colours", []):
-                title = f"{it.get('brand', '')} {it['title']} - {col.get('description', '')}"
-                cls = classify(title, it.get("brand"))
-                if not cls:
-                    continue
-                prices = col.get("prices", {})
-                url = f"https://www.runnersneed.com/p{it['seoUrl']}.html?colour={col['colourId']}"
-                for sz in col.get("sizes", []):
-                    code = sz.get("code") or ""
-                    if not code.upper().startswith("UK"):
+    queries = [
+        ("mens running shoes", "uk_fh_gender:(mens;unisex)", False),
+        ("womens running shoes", "uk_fh_gender:(womens)", True),
+    ]
+    offers, total_pages = [], 0
+    for qtext, gfilter, is_womens in queries:
+        base = {"mainWebShop": "runnersneed", "fictiveWebShop": "212", "anaLang": "en", "locale": "en",
+                "market": "uk", "platform": "public_site", "query": qtext, "size": 48,
+                "filter": [gfilter, "uk_rn_product_type:(shoes)"]}
+        page = 0
+        while page < 30:
+            j = s.get("https://www.runnersneed.com/api/aem/search", params=dict(base, page=page), timeout=30).json()
+            for it in j.get("items", []):
+                for col in it.get("colours", []):
+                    title = f"{it.get('brand', '')} {it['title']} - {col.get('description', '')}"
+                    cls = classify(title, it.get("brand"), force_womens=is_womens)
+                    if not cls:
                         continue
-                    offers.append(make_offer("Runners Need", cls, title, url, f"runnersneed|{sz.get('sku') or url + code}",
-                                             uk_label(code), sz.get("active") and sz.get("availability", 0) > 0,
-                                             prices.get("SELL", {}).get("original"), prices.get("RRP", {}).get("original")))
-        page += 1
-        if page >= j.get("totalPages", 0):
-            break
-        time.sleep(1)
-    print(f"Runners Need: {page} pages, {len(offers)} watched variants", file=sys.stderr)
+                    prices = col.get("prices", {})
+                    url = f"https://www.runnersneed.com/p{it['seoUrl']}.html?colour={col['colourId']}"
+                    for sz in col.get("sizes", []):
+                        code = sz.get("code") or ""
+                        if not code.upper().startswith("UK"):
+                            continue
+                        offers.append(make_offer("Runners Need", cls, title, url, f"runnersneed|{sz.get('sku') or url + code}",
+                                                 uk_label(code), sz.get("active") and sz.get("availability", 0) > 0,
+                                                 prices.get("SELL", {}).get("original"), prices.get("RRP", {}).get("original")))
+            page += 1
+            if page >= j.get("totalPages", 0):
+                break
+            time.sleep(1)
+        total_pages += page
+    print(f"Runners Need: {total_pages} pages, {len(offers)} watched variants", file=sys.stderr)
     return offers
 
 
@@ -405,7 +489,7 @@ def scan_northernrunner(path="/shoes-c133"):
             break
         for href, pid in new:
             slug = href.rsplit("/", 1)[-1]
-            if re.search(r"-mens-|-men-|unisex", slug) and classify(slug.replace("-", " ")):
+            if re.search(r"-mens-|-men-|-womens-|-women-|unisex", slug) and classify(slug.replace("-", " ")):
                 cands[pid] = href
         page += 1
         time.sleep(1)
@@ -562,7 +646,7 @@ def update_reference_prices(offers, state):
     """Track the highest full (undiscounted) shop price seen for each watched model."""
     ref = state.setdefault("ref_price", {})
     for o in offers:
-        if o["listing"] != "shop" or o["model"].startswith(("On (", "Super shoe")):
+        if o["listing"] != "shop" or o["model"].startswith(("On (", "Women's On (", "Super shoe")):
             continue
         full = o["was"] or o["price"]
         ref[o["model"]] = max(ref.get(o["model"], 0), full)
@@ -573,7 +657,7 @@ def reference(o, state):
     For models without a configured RRP, fall back to the highest full price seen for the model
     (special editions can inflate that, so the RRP is preferred when known)."""
     cands = [o["rrp"], o["was"]]
-    if not o["rrp"] and not o["model"].startswith(("On (", "Super shoe")):
+    if not o["rrp"] and not o["model"].startswith(("On (", "Women's On (", "Super shoe")):
         cands.append(state.get("ref_price", {}).get(o["model"]))
     cands = [c for c in cands if c]
     return max(cands) if cands else None
@@ -589,12 +673,14 @@ def title_size_conflict(title, size):
     return bool(re.search(r"\b(us|eu|eur)\s*\d|\d(\.5)?\s*(us|eu|eur)\b", t))
 
 
-TIER_NAMES = ("Adidas", "Super shoes", "Other models")
+TIER_NAMES = ("Adidas", "Super shoes", "Other models", "Women's EU 38 (Nike / adidas / On)")
 
 
 def offer_tier(o):
-    """Priority order for digests: 0 = Adidas, 1 = Super shoes, 2 = Other models."""
+    """Priority order for digests: 0 = Adidas, 1 = Super shoes, 2 = Other models, 3 = Women's EU 38."""
     m = o["model"]
+    if m.startswith("Women's "):
+        return 3
     if m.lower().startswith("adidas "):
         return 0
     if m.startswith("Super shoe:") or re.search(SUPER_SHOES, normalise(m)):
@@ -605,7 +691,7 @@ def offer_tier(o):
 def select_offers(offers, state):
     hits = []
     for o in offers:
-        if not o["available"] or o["size_uk"] not in SIZES_UK:
+        if not o["available"] or o["size_uk"] not in allowed_sizes(o):
             continue
         ref = reference(o, state)
         if not ref:
@@ -655,7 +741,7 @@ def email_body(alerts):
             f"<td>UK {', '.join(f'{s:g}' for s in sorted(o['sizes']))}</td>"
             f"<td><a href=\"{html.escape(o['url'])}\">{html.escape(o['title'])}</a>"
             f"<br><small>{html.escape(o['model'])} | {html.escape(o['source'])} | {o['condition']} {o['listing']}</small></td></tr>")
-    return (f"<p>{len(groups)} new running-shoe offer(s) in UK 8.5/9, at least {MIN_DISCOUNT:.0%} below the reference price.</p>"
+    return (f"<p>{len(groups)} new running-shoe offer(s) in watched sizes (men's UK 8.5/9; women's EU 38 = Nike UK 4.5, adidas/On UK 5), at least {MIN_DISCOUNT:.0%} below the reference price.</p>"
             f"<table border=1 cellpadding=5 cellspacing=0 style='border-collapse:collapse;font-family:sans-serif;font-size:14px'>"
             f"<tr><th>Off</th><th>Price</th><th>Size</th><th>Item</th></tr>{''.join(rows)}</table>"
             f"<p><small>Reference price = the higher of the model's RRP and the shop's was-price. "
@@ -732,8 +818,8 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
 
     if args.report:
-        for o in sorted(offers, key=lambda o: (o["model"], o["price"])):
-            if o["available"] and o["size_uk"] in SIZES_UK:
+        for o in sorted(offers, key=lambda o: (offer_tier(o), o["model"], o["price"])):
+            if o["available"] and o["size_uk"] in allowed_sizes(o):
                 ref = reference(o, state)
                 disc = f"{1 - o['price'] / ref:4.0%}" if ref else "   ?"
                 print(f"{disc} £{o['price']:7.2f} UK{o['size_uk']:<4g} {o['model'][:38]:38s} {o['source'][:14]:14s} {o['title'][:60]}")
@@ -752,7 +838,7 @@ def main():
         for o in alerts:
             state["alerts"][o["key"]] = {"price": o["price"], "ts": now.isoformat(timespec="seconds")}
     for o in offers:
-        if o["available"] and o["size_uk"] in SIZES_UK:
+        if o["available"] and o["size_uk"] in allowed_sizes(o):
             state["last_available"][o["key"]] = now.isoformat(timespec="seconds")
     save_state(state)
 

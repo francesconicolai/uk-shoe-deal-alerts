@@ -1,7 +1,8 @@
 # UK running-shoe deal alerts
 
 `scanner.py` checks UK running shops for watched shoes that are **new, in stock in UK 8.5 or
-UK 9, and at least 40% below the reference price**, and emails a digest of new offers.
+UK 9 (men's/unisex) or EU 38 (women's Nike UK 4.5, adidas/On UK 5), and at least 40% below the
+reference price**, and emails a digest of new offers.
 GitHub Actions runs it every 3 hours between 06:00 and 22:00 UTC (`.github/workflows/scan.yml`).
 A run takes about 4 minutes.
 
@@ -22,13 +23,14 @@ Sports Direct, Decathlon.
 
 ## What it watches
 
-Email digests are grouped and ordered in three priority tiers:
+Email digests are grouped and ordered in four priority tiers:
 
-1. **Adidas** road running models in `MODELS` (Adizero race/tempo/daily, Hyperboost, Supernova, Ultraboost).
-2. **All super shoes** across brands (`SUPER_SHOES` plus RRP-configured Alphafly, Vaporfly, and Metaspeed models).
-3. **Other models** in `MODELS` (Nike, ASICS, and standout super-trainers/flagships from Saucony, Hoka, New Balance, Brooks, Puma, and Mizuno) plus every On shoe.
+1. **Adidas** road running models in `MODELS` (Adizero race/tempo/daily, Hyperboost, Supernova, Ultraboost), men's/unisex UK 8.5/9.
+2. **All super shoes** across brands (`SUPER_SHOES` plus RRP-configured Alphafly, Vaporfly, and Metaspeed models), men's/unisex UK 8.5/9.
+3. **Other models** in `MODELS` (Nike, ASICS, and standout super-trainers/flagships from Saucony, Hoka, New Balance, Brooks, Puma, and Mizuno) plus every On shoe, men's/unisex UK 8.5/9.
+4. **Women's EU 38** daily trainers from Nike (UK 4.5: Pegasus, Vomero, Structure), adidas (UK 5: Supernova, Adizero Evo SL / SL 2, Hyperboost Edge, Ultraboost), and On (UK 5: non-carbon daily models).
 
-Women's-labelled, kids', trail and spike products are skipped (`EXCLUDE_WOMENS`, `EXCLUDE_TITLE`).
+Kids', trail and spike products are skipped (`EXCLUDE_TITLE`).
 
 ## How the size check works
 
